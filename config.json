@@ -1,0 +1,19 @@
+{
+  "host": "copyapplemc.play.hosting",
+  "port": 25565,
+  "username": "AFK_Bot",
+  "password": "",
+  "auth": "offline",
+  "version": false,
+
+  "panelPort": 3000,
+  "viewerPort": 3007,
+  "panelToken": "change-this-password",
+
+  "authmePassword": "",
+  "joinCommands": [],
+
+  "antiAfk": true,
+  "reconnectMinDelayMs": 8000,
+  "reconnectMaxDelayMs": 60000
+}

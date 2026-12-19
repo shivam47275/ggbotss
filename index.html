@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK Bot Panel</title>
+<style>
+  :root { --bg:#12141a; --card:#1c1f29; --line:#2b3040; --txt:#e6e8ee; --mut:#8a90a2; --ok:#3ddc84; --bad:#ff5c5c; --warn:#ffc247; --acc:#5b8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px system-ui,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  .pill { padding:3px 10px; border-radius:99px; background:var(--card); border:1px solid var(--line); font-size:12px; }
+  .st-online { color:var(--ok); } .st-offline,.st-error { color:var(--bad); } .st-connecting,.st-starting { color:var(--warn); }
+  main { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(300px,1fr); gap:12px; padding:12px; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:0 0 8px; }
+  iframe { width:100%; aspect-ratio:16/10; border:0; border-radius:8px; background:#000; }
+  button { background:#262b3a; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; font:inherit; user-select:none; touch-action:manipulation; }
+  button:hover { border-color:var(--acc); } button.on,button:active { background:var(--acc); border-color:var(--acc); }
+  button.danger:hover { border-color:var(--bad); }
+  input { background:#12141a; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; min-width:0; }
+  .pad { display:grid; grid-template-columns:repeat(3,52px); gap:6px; justify-content:center; margin:6px 0; }
+  .pad button { height:44px; padding:0; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; align-items:center; }
+  .row input { flex:1; }
+  #log { height:240px; overflow:auto; background:#0d0f14; border-radius:8px; padding:8px; font:12px ui-monospace,monospace; white-space:pre-wrap; word-break:break-word; }
+  #log div { margin-bottom:2px; } #log .t { color:var(--mut); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:13px; } .kv span:nth-child(odd){ color:var(--mut); }
+  #inv { font-size:12px; color:var(--mut); max-height:90px; overflow:auto; margin-top:6px; }
+  dialog { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:12px; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+<header>
+  <h1>⛏ AFK Bot Panel</h1>
+  <span class="pill" id="server">-</span>
+  <span class="pill" id="status">connecting…</span>
+  <span class="pill" id="sock">panel: disconnected</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Live view (bot's screen)</h2>
+      <iframe id="view" title="bot view"></iframe>
+      <div style="color:var(--mut);font-size:12px;margin-top:6px">The view appears once the bot is in the world. Drag the mouse in the view to look around is disabled (first-person follows the bot); use the look buttons on the right.</div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Chat / console</h2>
+      <div id="log"></div>
+      <div class="row">
+        <input id="chatIn" placeholder="Send chat or /command and press Enter" maxlength="256">
+        <button id="chatBtn">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>Movement (hold buttons or WASD / Space / Shift / Ctrl)</h2>
+      <div class="pad">
+        <button data-look="-0.4,0">⟲</button><button data-ctl="forward">W</button><button data-look="0.4,0">⟳</button>
+        <button data-ctl="left">A</button><button data-ctl="jump">⤒</button><button data-ctl="right">D</button>
+        <button data-ctl="sneak">⇩</button><button data-ctl="back">S</button><button data-ctl="sprint">⚡</button>
+      </div>
+      <div class="row">
+        <button data-look="0,0.25">Look ↑</button><button data-look="0,-0.25">Look ↓</button>
+        <button id="stop">Stop all</button>
+      </div>
+      <div class="row">
+        <button id="swing">Swing</button><button id="attack">Attack nearest mob</button><button id="use">Use item</button>
+      </div>
+      <div class="row" id="hotbar"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Navigate</h2>
+      <div class="row"><input id="gx" placeholder="x" size="5"><input id="gy" placeholder="y" size="5"><input id="gz" placeholder="z" size="5"><button id="goto">Go</button></div>
+      <div class="row"><input id="fname" placeholder="player name"><button id="follow">Follow</button></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Bot</h2>
+      <div class="kv" id="kv"></div>
+      <div id="inv"></div>
+      <div class="row">
+        <button id="afk">Anti-AFK: ?</button>
+        <button id="respawn">Respawn</button>
+        <button id="reconnect" class="danger">Reconnect</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <p>Panel password</p>
+    <input id="tok" type="password" autofocus>
+    <div class="row"><button value="ok">Connect</button></div>
+  </form>
+</dialog>
+
+<script src="/config.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+let socket, viewLoaded = false, afk = true;
+
+function connect(token) {
+  if (socket) socket.disconnect();
+  socket = io({ auth: { token } });
+  socket.on('connect', () => { $('#sock').textContent = 'panel: connected'; localStorage.setItem('tok', token); });
+  socket.on('disconnect', () => { $('#sock').textContent = 'panel: disconnected'; });
+  socket.on('connect_error', (e) => {
+    $('#sock').textContent = 'panel: ' + e.message;
+    if (e.message === 'unauthorized') { localStorage.removeItem('tok'); ask(); }
+  });
+  socket.on('history', (h) => { $('#log').innerHTML = ''; h.forEach(addLog); });
+  socket.on('log', addLog);
+  socket.on('state', render);
+}
+function ask() {
+  const d = $('#dlg'); if (!d.open) d.showModal();
+  d.addEventListener('close', () => connect($('#tok').value), { once: true });
+}
+function addLog(e) {
+  const box = $('#log');
+  const near = box.scrollTop + box.clientHeight > box.scrollHeight - 40;
+  const d = document.createElement('div');
+  const t = document.createElement('span'); t.className = 't'; t.textContent = new Date(e.t).toLocaleTimeString() + ' ';
+  d.append(t, document.createTextNode(e.line));
+  box.append(d);
+  while (box.children.length > 300) box.firstChild.remove();
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function render(s) {
+  $('#server').textContent = `${s.username} @ ${s.host}:${s.port}`;
+  const st = $('#status'); st.textContent = s.status; st.className = 'pill st-' + s.status;
+  afk = s.antiAfk; $('#afk').textContent = 'Anti-AFK: ' + (afk ? 'ON' : 'OFF');
+  if (s.status === 'online' && !viewLoaded) {
+    $('#view').src = `${location.protocol}//${location.hostname}:${window.VIEWER_PORT}/`;
+    viewLoaded = true;
+  }
+  if (s.status !== 'online' && viewLoaded) { $('#view').src = 'about:blank'; viewLoaded = false; }
+  const rows = [];
+  if (s.pos) {
+    rows.push(['Position', `${s.pos.x}, ${s.pos.y}, ${s.pos.z}`], ['Health', s.health], ['Food', s.food],
+              ['Dimension', s.dimension], ['Players', (s.players || []).join(', ')]);
+  }
+  $('#kv').innerHTML = '';
+  rows.forEach(([k, v]) => { const a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = v; $('#kv').append(a, b); });
+  $('#inv').textContent = s.inventory && s.inventory.length ? 'Inventory: ' + s.inventory.map((i) => `${i.name}×${i.count}`).join(', ') : '';
+  document.querySelectorAll('[data-ctl]').forEach((b) => b.classList.toggle('on', !!(s.controls && s.controls[b.dataset.ctl])));
+}
+const send = (c) => socket && socket.emit('cmd', c);
+
+// hold-to-move buttons
+document.querySelectorAll('[data-ctl]').forEach((b) => {
+  const key = b.dataset.ctl;
+  const down = (e) => { e.preventDefault(); send({ type: 'control', key, state: true }); };
+  const up = (e) => { e.preventDefault(); send({ type: 'control', key, state: false }); };
+  b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up);
+  b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+});
+document.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => {
+  const [yaw, pitch] = b.dataset.look.split(',').map(Number); send({ type: 'look', yaw, pitch });
+}));
+
+// keyboard
+const KEYS = { w: 'forward', a: 'left', s: 'back', d: 'right', ' ': 'jump', shift: 'sneak', control: 'sprint' };
+const held = new Set();
+function kb(e, state) {
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const key = KEYS[e.key.toLowerCase()]; if (!key) return;
+  e.preventDefault();
+  if (state && held.has(key)) return;
+  state ? held.add(key) : held.delete(key);
+  send({ type: 'control', key, state });
+}
+addEventListener('keydown', (e) => kb(e, true));
+addEventListener('keyup', (e) => kb(e, false));
+addEventListener('blur', () => { held.forEach((k) => send({ type: 'control', key: k, state: false })); held.clear(); });
+
+// buttons
+$('#stop').onclick = () => send({ type: 'stop' });
+$('#swing').onclick = () => send({ type: 'swing' });
+$('#attack').onclick = () => send({ type: 'attack' });
+$('#use').onclick = () => send({ type: 'useItem' });
+$('#respawn').onclick = () => send({ type: 'respawn' });
+$('#reconnect').onclick = () => send({ type: 'reconnect' });
+$('#afk').onclick = () => send({ type: 'antiafk', value: !afk });
+$('#goto').onclick = () => send({ type: 'goto', x: $('#gx').value, y: $('#gy').value, z: $('#gz').value });
+$('#follow').onclick = () => send({ type: 'follow', name: $('#fname').value.trim() });
+for (let i = 0; i < 9; i++) {
+  const b = document.createElement('button'); b.textContent = i + 1; b.onclick = () => send({ type: 'hotbar', slot: i });
+  $('#hotbar').append(b);
+}
+function chat() { const v = $('#chatIn').value; if (v) { send({ type: 'chat', text: v }); $('#chatIn').value = ''; } }
+$('#chatBtn').onclick = chat;
+$('#chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') chat(); });
+
+const saved = localStorage.getItem('tok');
+saved ? connect(saved) : ask();
+</script>
+</body>
+</html>

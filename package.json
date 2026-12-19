@@ -1,0 +1,17 @@
+{
+  "name": "afk-minecraft-bot",
+  "version": "1.0.0",
+  "description": "24/7 AFK Minecraft bot with live web view and remote control",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mineflayer": "^4.23.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "prismarine-viewer": "^1.32.0",
+    "socket.io": "^4.7.5"
+  }
+}
